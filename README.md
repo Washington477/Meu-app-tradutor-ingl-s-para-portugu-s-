@@ -1,0 +1,1 @@
+# Meu-app-tradutor-ingl-s-para-portugu-s-
