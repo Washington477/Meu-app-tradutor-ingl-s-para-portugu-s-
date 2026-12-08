@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tradutor Pro EN-PT</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:#0f172a;color:#fff;padding:16px}
+.container{max-width:650px;margin:0 auto}
+header{text-align:center;padding:16px 0}
+header h1{font-size:26px} header h1 span{color:#38bdf8}
+.tabs{display:flex;background:#1e293b;border-radius:14px;padding:4px;margin:16px 0}
+.tabs button{flex:1;padding:11px;border:none;background:transparent;color:#94a3b8;border-radius:10px;font-weight:bold;cursor:pointer}
+.tabs button.active{background:#38bdf8;color:#0f172a}
+.card{background:#1e293b;border-radius:16px;padding:16px;margin-bottom:12px}
+.label{font-size:12px;color:#94a3b8;display:flex;justify-content:space-between;margin-bottom:8px}
+textarea{width:100%;height:120px;background:#0f172a;border:1px solid #334155;border-radius:12px;padding:12px;color:#fff;font-size:18px;resize:none;outline:none}
+.result{min-height:110px;background:#0f172a;border:1px solid #334155;border-radius:12px;padding:12px;font-size:18px;line-height:1.5}
+.row{display:flex;gap:10px;margin:12px 0;flex-wrap:wrap}
+button{padding:13px 16px;border:none;border-radius:12px;font-weight:bold;cursor:pointer;font-size:15px}
+.btn-blue{background:#38bdf8;color:#0f172a;flex:1}
+.btn-dark{background:#334155;color:#fff;flex:1}
+.btn-green{background:#22c55e;color:#fff;flex:1}
+.btn-orange{background:#f59e0b;color:#fff;flex:1}
+.btn-red{background:#ef4444;color:#fff}
+.btn-purple{background:#a855f7;color:#fff;flex:1}
+.chip{display:inline-block;background:#334155;padding:6px 12px;border-radius:20px;font-size:13px;margin:4px 4px 0 0;cursor:pointer}
+.hist-item{background:#0f172a;border:1px solid #334155;border-radius:12px;padding:12px;margin-bottom:10px}
+.conv-box{background:#0f172a;border-radius:12px;padding:14px;margin-bottom:10px}
+.conv-box.me{border-left:4px solid #38bdf8}
+.conv-box.other{border-left:4px solid #22c55e}
+select{width:100%;padding:12px;background:#0f172a;color:#fff;border:1px solid #334155;border-radius:10px;margin-bottom:10px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="container">
+<header><h1>Tradutor <span>Pro</span> 🌍</h1><p>Inglês ↔ Português • Voz • Histórico</p></header>
+<div class="tabs">
+<button id="tabTrad" class="active" onclick="mostrar('trad')">Tradutor</button>
+<button id="tabConv" onclick="mostrar('conv')">Conversação 🎙️</button>
+<button id="tabHist" onclick="mostrar('hist')">Histórico 📚</button>
+</div>
+<div id="aba-trad">
+<div class="card">
+<div class="label"><span id="labelOrigem">INGLÊS →</span><span id="contador">0 / 1000</span></div>
+<textarea id="textoOriginal" placeholder="Digite ou fale... Ex: I want to learn English"></textarea>
+<div class="row"><button class="btn-dark" onclick="trocar()">⇄ Trocar</button><button class="btn-dark" onclick="falarEntrada()">🎤 Falar</button><button class="btn-dark" onclick="limpar()">🗑️ Limpar</button></div>
+<div class="label"><span id="labelDestino">→ PORTUGUÊS</span><span>Tradução</span></div>
+<div class="result" id="resultado">A tradução aparece aqui...</div>
+<div class="row"><button class="btn-blue" onclick="traduzir()">Traduzir ✨</button><button class="btn-green" onclick="copiar()">📋 Copiar</button></div>
+<div class="row"><button class="btn-orange" onclick="ouvir('resultado')">🔊 Ouvir Tradução</button><button class="btn-purple" onclick="favoritar()">⭐ Favoritar</button></div>
+</div>
+<div class="card"><b>Frases rápidas:</b><br>
+<span class="chip" onclick="usarFrase('Hello, how are you?')">Hello, how are you?</span>
+<span class="chip" onclick="usarFrase('Where is the bathroom?')">Where is the bathroom?</span>
+<span class="chip" onclick="usarFrase('Thank you very much')">Thank you very much</span>
+<span class="chip" onclick="usarFrase('Can you help me?')">Can you help me?</span>
+</div>
+</div>
+<div id="aba-conv" class="hidden"><div class="card">
+<label>Eu falo em:</label><select id="meuIdioma"><option value="pt-BR">Português 🇧🇷</option><option value="en-US">Inglês 🇺🇸</option></select>
+<label>Outra pessoa fala em:</label><select id="outroIdioma"><option value="en-US">Inglês 🇺🇸</option><option value="pt-BR">Português 🇧🇷</option></select>
+<div class="row"><button class="btn-blue" onclick="conversar('eu')">🎤 Eu vou falar</button><button class="btn-green" onclick="conversar('outro')">🎤 Outra pessoa</button></div>
+<div id="chatConv"></div>
+<button class="btn-red" style="width:100%;margin-top:10px" onclick="document.getElementById('chatConv').innerHTML=''">Limpar conversa</button>
+</div></div>
+<div id="aba-hist" class="hidden"><div class="card"><div class="row"><button class="btn-dark" onclick="mostrarFavoritos()">⭐ Só Favoritos</button><button class="btn-red" onclick="limparHistorico()">🗑️ Limpar Tudo</button></div><div id="listaHist"></div></div></div>
+</div>
+<script>
+let de='en', para='pt', historico=JSON.parse(localStorage.getItem('histTrad')||'[]');
+function mostrar(aba){document.getElementById('aba-trad').classList.toggle('hidden',aba!=='trad');document.getElementById('aba-conv').classList.toggle('hidden',aba!=='conv');document.getElementById('aba-hist').classList.toggle('hidden',aba!=='hist');document.getElementById('tabTrad').classList.toggle('active',aba==='trad');document.getElementById('tabConv').classList.toggle('active',aba==='conv');document.getElementById('tabHist').classList.toggle('active',aba==='hist');if(aba==='hist')renderHist();}
+function trocar(){[de,para]=[para,de];document.getElementById('labelOrigem').innerText=de==='en'?'INGLÊS →':'PORTUGUÊS →';document.getElementById('labelDestino').innerText=para==='en'?'→ INGLÊS':'→ PORTUGUÊS';}
+async function traduzirAPI(texto,d,p){let r=await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(texto)}&langpair=${d}|${p}`);let j=await r.json();return j.responseData.translatedText;}
+async function traduzir(){let t=document.getElementById('textoOriginal').value.trim();if(!t)return alert('Digite algo!');document.getElementById('resultado').innerText='Traduzindo...';try{let tr=await traduzirAPI(t,de,para);document.getElementById('resultado').innerText=tr;historico.unshift({orig:t,trad:tr,de,para,fav:false,data:new Date().toLocaleString()});localStorage.setItem('histTrad',JSON.stringify(historico.slice(0,100)));}catch(e){document.getElementById('resultado').innerText='Erro. Verifique sua internet.';}}
+function usarFrase(f){document.getElementById('textoOriginal').value=f;traduzir();}
+function limpar(){document.getElementById('textoOriginal').value='';document.getElementById('resultado').innerText='A tradução aparece aqui...';}
+function copiar(){navigator.clipboard.writeText(document.getElementById('resultado').innerText);alert('Copiado!');}
+function ouvir(id){let txt=document.getElementById(id).innerText;let u=new SpeechSynthesisUtterance(txt);u.lang=para==='pt'?'pt-BR':'en-US';speechSynthesis.speak(u);}
+function favoritar(){let t=document.getElementById('textoOriginal').value,tr=document.getElementById('resultado').innerText;if(!t||tr.includes('aparece'))return alert('Traduza primeiro!');historico.unshift({orig:t,trad:tr,de,para,fav:true,data:new Date().toLocaleString()});localStorage.setItem('histTrad',JSON.stringify(historico));alert('Salvo nos favoritos ⭐');}
+function renderHist(filtroFav=false){let lista=document.getElementById('listaHist');let dados=filtroFav?historico.filter(h=>h.fav):historico;if(!dados.length){lista.innerHTML='<p style="color:#94a3b8">Nenhum histórico ainda.</p>';return;}lista.innerHTML=dados.map((h,i)=>`<div class="hist-item"><small>${h.data} • ${h.de} → ${h.para}</small><br><b>${h.orig}</b><br>${h.trad}<br><button class="btn-dark" style="padding:6px 10px;margin-top:8px" onclick="reusar(${i})">Usar de novo</button></div>`).join('');}
+function reusar(i){document.getElementById('textoOriginal').value=historico[i].orig;mostrar('trad');traduzir();}
+function mostrarFavoritos(){renderHist(true);}
+function limparHistorico(){if(confirm('Limpar tudo?')){historico=[];localStorage.removeItem('histTrad');renderHist();}}
+function falarEntrada(){if(!('webkitSpeechRecognition' in window||'SpeechRecognition' in window))return alert('Use Chrome.');let Rec=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=new Rec();rec.lang=de==='en'?'en-US':'pt-BR';rec.start();rec.onresult=e=>{document.getElementById('textoOriginal').value=e.results[0][0].transcript;traduzir();};}
+function conversar(quem){if(!('webkitSpeechRecognition' in window))return alert('Use Google Chrome.');let Rec=window.webkitSpeechRecognition;let rec=new Rec();let falaLang=quem==='eu'?document.getElementById('meuIdioma').value:document.getElementById('outroIdioma').value;rec.lang=falaLang;rec.start();rec.onresult=async e=>{let texto=e.results[0][0].transcript;let d=falaLang.includes('pt')?'pt':'en',p=d==='pt'?'en':'pt';let tr=await traduzirAPI(texto,d,p);let div=document.createElement('div');div.className='conv-box '+(quem==='eu'?'me':'other');div.innerHTML=`<small>${quem==='eu'?'Você':'Outra pessoa'}</small><br><b>${texto}</b><br>→ ${tr}`;document.getElementById('chatConv').prepend(div);falarTexto(tr,p==='pt'?'pt-BR':'en-US');};}
+function falarTexto(t,lang){let u=new SpeechSynthesisUtterance(t);u.lang=lang;speechSynthesis.speak(u);}
+document.getElementById('textoOriginal').addEventListener('input',e=>{document.getElementById('contador').innerText=e.target.value.length+' / 1000';});
+</script>
+</body>
+</html>
